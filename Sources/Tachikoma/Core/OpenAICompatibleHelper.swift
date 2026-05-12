@@ -19,6 +19,7 @@ struct OpenAICompatibleHelper {
         authHeaderName: String = "Authorization",
         authHeaderValuePrefix: String = "Bearer ",
         additionalHeaders: [String: String] = [:],
+        extraBody: [String: Any]? = nil,
         session: URLSession = .shared,
     ) async throws
         -> ProviderResponse
@@ -51,7 +52,18 @@ struct OpenAICompatibleHelper {
 
         let encoder = JSONEncoder()
         encoder.outputFormatting = .prettyPrinted // For debugging
-        urlRequest.httpBody = try encoder.encode(openAIRequest)
+        var bodyData = try encoder.encode(openAIRequest)
+
+        // Merge extraBody keys into the request JSON
+        if let extraBody = extraBody, !extraBody.isEmpty {
+            if var bodyDict = try JSONSerialization.jsonObject(with: bodyData) as? [String: Any] {
+                for (key, value) in extraBody {
+                    bodyDict[key] = value
+                }
+                bodyData = try JSONSerialization.data(withJSONObject: bodyDict, options: .prettyPrinted)
+            }
+        }
+        urlRequest.httpBody = bodyData
 
         // Debug: Log the request JSON for verbose mode
         if
@@ -156,6 +168,7 @@ struct OpenAICompatibleHelper {
         authHeaderName: String = "Authorization",
         authHeaderValuePrefix: String = "Bearer ",
         additionalHeaders: [String: String] = [:],
+        extraBody: [String: Any]? = nil,
         session: URLSession = .shared,
     ) async throws
         -> AsyncThrowingStream<TextStreamDelta, Error>
@@ -188,7 +201,18 @@ struct OpenAICompatibleHelper {
 
         let encoder = JSONEncoder()
         encoder.outputFormatting = .prettyPrinted
-        urlRequest.httpBody = try encoder.encode(openAIRequest)
+        var bodyData = try encoder.encode(openAIRequest)
+
+        // Merge extraBody keys into the request JSON
+        if let extraBody = extraBody, !extraBody.isEmpty {
+            if var bodyDict = try JSONSerialization.jsonObject(with: bodyData) as? [String: Any] {
+                for (key, value) in extraBody {
+                    bodyDict[key] = value
+                }
+                bodyData = try JSONSerialization.data(withJSONObject: bodyDict, options: .prettyPrinted)
+            }
+        }
+        urlRequest.httpBody = bodyData
 
         // Debug logging for GPT-5 and other models
         if modelId.contains("gpt-5") || ProcessInfo.processInfo.environment["DEBUG_OPENAI"] != nil {
