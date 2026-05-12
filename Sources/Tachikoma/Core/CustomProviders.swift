@@ -30,7 +30,8 @@ public final class CustomProviderRegistry: @unchecked Sendable {
             guard
                 let options = dict["options"] as? [String: Any],
                 let baseURL = options["baseURL"] as? String else { continue }
-            let apiKey = options["apiKey"] as? String
+            let rawApiKey = options["apiKey"] as? String
+            let apiKey = Self.resolveCredential(rawApiKey)
             let headers = options["headers"] as? [String: String] ?? [:]
             var models: [String: String] = [:]
             if let modelsDict = dict["models"] as? [String: Any] {
@@ -48,6 +49,15 @@ public final class CustomProviderRegistry: @unchecked Sendable {
             )
         }
         self.providers = out
+    }
+
+    /// Resolve `{env:VAR_NAME}` references in credential strings.
+    private static func resolveCredential(_ reference: String?) -> String? {
+        guard let reference, reference.hasPrefix("{env:"), reference.hasSuffix("}") else {
+            return reference
+        }
+        let variableName = String(reference.dropFirst(5).dropLast(1))
+        return ProcessInfo.processInfo.environment[variableName]
     }
 
     public func list() -> [String: CustomProviderInfo] {
